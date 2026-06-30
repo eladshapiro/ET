@@ -1,0 +1,4 @@
+# The resize we would do for each cropped image
+resize=128
+
+# min_dim_width / min_dim_height / max_dim moved to config.yml

@@ -1,0 +1,52 @@
+# Secrets / credentials
+client_secrets.json
+credentials.json
+token.json
+*.pem
+*.key
+.env
+.env.*
+
+# Machine-specific config
+basePath.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+venv/
+.venv/
+env/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.lnk
+
+# Backups
+*.bak
+*.bak.*
+*~
+
+# Large / generated binary artifacts
+*.npy
+*.pkl
+*.engine
+*.trt
+*.pt
+*.onnx
+
+# Output / results
+outResults/
+video_clips/
+
+# Logs
+*.log
+
+# Config backups
+config.yml.bak*
+
+# pydrive settings (contains OAuth secrets)
+settings.yaml

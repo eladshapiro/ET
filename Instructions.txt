@@ -1,0 +1,79 @@
+--- Collect data and train ---
+1. Set 'mog2_useGPU=False' would allow to use 'z', 'x, to change MOG2 varThreshold dynamically.
+2. Run `labelEvents.py` to label the collected video clips.
+3. Run `buildDatasetForImageClassification.py` to create the dataset from the video clips and the labeled table.
+4. Change imageClassificationInference=True in anomaly_detector_main.py
+
+--- Test image classification ---
+1. Run 'calcClassificationResultsMetrics.py' (It compares the user label to the predicted label and generate report)
+
+--- Utilities ---
+1. mog2_investigator.py - experiment with different mog2 parameters without the overhead of the full code
+2. concatVideosHorizontally.py - concat 2 videos horizontally for comparison
+3. delete_excess_files.py - random delete files from dataset to reduce number (mainly from background)
+4. merge_datasets.py - merge dataset and save to realTime/datasetes/date_time
+5. resources_monitor.py - monitor process ID memory usage for each sensor
+6. plotEventsByHour.py - plot num of events in each hour
+7. investigate_visual_features.py - analyse the output of the visual features. look for similar/dissimilar objects
+8. investigate_IoU_distance_tracker_metric.py - simulate the blend between IoU and spatial distance blend at the tracker
+9. concatenate_videos_serially.py - concatenate a list of video clips to a single video
+10. save_videoclips_with_overlay.py - save all video clips in the 'realtime' folder, into a new subfolder with bounding boxes overlayed on the videos
+11. create_YOLO_dataset.py - creates yolo structure dataset
+12. YOLO_from_instance_segmentation.py - build yolo dataset from dataset that has images, and instance/semantic segmentation map
+13. yolo_test.py - Perform yolo inference on video to test the yolo model.
+14. simulate_BB_moving_and_tracking_complex.py - simulates moving BB to test ocsort tracker performance
+15. cut_video.py - cut long video clip based on time (to build train/test sets)
+16. remove_similar_images.py - scans a folder and remove similar images (prepare for trainin)
+
+--- VMD and classification of images ---
+Unknown object are mostly foreground objects. If we don't show background objects at all, there is a risk that we miss
+an important detection. So we show VMD objects and add them (and only them) to the vmd model. This way, if the objects
+is noise, it would be learned and not shown due to the model threshold. If it's vmd anomaly we do show it.
+We mark these detection as 'unknown' (rather than 'background')
+
+Model learning and forget rate
+------------------------------
+For the VMD model, we require a small number of features so that the model can quickly learn VMD behavior. Additionally,
+we set a short rolling history to expedite the learning process. Consequently, the model tends to learn rapidly and forget quickly.
+On the other hand, for the anomalies model, we employ a relatively higher number of features and extend the rolling
+history to a longer period compared to VMD. This approach ensures that anomalies are learned at a slower pace and forgotten at a slower rate.
+
+
+
+
+
+
+Pros/Cons of local classifier
+-----------------------------
+The common approach is to try to collect as much data as possible from different sources, locations, sensors, etc.
+This approach aims to generalize the problem of image classification so that the classifier would work in all scenarios.
+This is a good practice when there is a sensor that is not located in one place but is on a moving platform, constantly
+changing locations and scenarios.
+
+However, one needs to remember that the performance of a trained classifier is only as good as the data it is fed.
+In the general problem, some of the data would be relevant to a specific scenario, and some would not.
+This means that the classifier's performance won't be optimized for a specific use. We need a lot of effort,
+time, and money to collect and train data for the general problem.
+
+On the other hand, when we are talking about a stationary sensor, the problem is very specific.
+We don't need a lot of data, time, or money for the training, and the performance would be optimal for the specific
+sensor and location. This is a big advantage that can be utilized.
+
+1. Collecting Diverse Data for Generalization:
+   - Pros:
+     - Increases adaptability: A model trained on diverse data is more likely to perform well across various scenarios and locations.
+     - Robustness: Exposure to a wide range of conditions helps the model become more robust and resistant to overfitting on specific instances.
+
+   - Cons:
+     - Resource-intensive: Gathering, annotating, and managing diverse datasets can be time-consuming and expensive.
+     - Generalization limitations: The model may not be optimized for specific scenarios, leading to suboptimal performance in specialized cases.
+
+2. Specific Data for Stationary Sensors:
+   - Pros:
+     - Cost-effective: Training on a specific dataset for a stationary sensor may require less effort, time, and money.
+     - Optimal performance: The model is likely to achieve high accuracy for the particular sensor and location it was trained on.
+     - Allows costume/specific classes per scene
+
+   - Cons:
+     - Lack of adaptability: The model may struggle when faced with scenarios not encountered during training.
+     - Limited generalization: It may not perform well in situations that differ significantly from the training environment.

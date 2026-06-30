@@ -1,0 +1,1 @@
+python C:\Users\Omri-Einat\Desktop\AnnomalyDetector\object_tracker_realTime_multiSensor.py

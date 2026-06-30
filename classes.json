@@ -1,0 +1,17 @@
+{
+  "Background": {
+    "color": [0, 42, 84],
+    "comment": "Brown",
+    "key": "1"
+  },
+  "Human": {
+    "color": [128, 0, 128],
+    "comment": "Purple",
+    "key": "3"
+  },
+  "Vehicle": {
+    "color": [255, 0, 0],
+    "comment": "Blue",
+    "key": "4"
+  }
+}

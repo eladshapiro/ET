@@ -1,0 +1,47 @@
+General Strategy
+---------------
+1. Try to improve dataset and model by adding to the model only detection that are incorrect. This approach
+tries to be similar to XGBoost approach that builds trees of the error. So here we want try to add the incorrect detections.
+2. In first data collection stage, define short rolling history length of ~1hour so we would have enough samples during
+    day and during night.
+
+ocsort
+-------
+1. Add to ocsort cost matrix that take into account also visual feature (similar to deepsort).
+This requires to move the crop and the inference before the xgboost and to perform it to each frame.
+Might reduce performance, but initial check shows that the frame rate does not go down significantly.
+This would help mainly on collisions or lost tracks due to video frame skipping or target disappear in the contrast.
+So before going this route, need to verify that collisions
+are the indeed a big problem. The ocsort in significant improvement over the centroid tracker,
+so currently collisions are not the main issue. If going in this route, try go for matrix multiplicatioin
+of the current detections, with the existing tracks.
+2. Somtimes this warning appears: /home/eliran/Desktop/AnnomalyDetector/ocsort.py:42: RuntimeWarning: invalid value encountered in sqrt
+  w = np.sqrt(x[2] * x[3])
+
+Sending video clips by email
+----------------------
+1. Currently the videos are saved without the bounding boxes. So before sending need to create video clip with
+BB, send the video clip, and then erase it. This can be done with save_videoclips_with_overlay.py
+
+labelEvents
+-----------
+1. When there are a lot of datapoints, pan and zoom take a lot of time. Need to think of strategy how to improve this.
+2. Currently, the score that in being saved to classificationTrainEvents_Ch_12.csv is the current score.
+    So the filtering is done according to realtime score. It makes more sense to filter according to retrospective score.
+    Need to save to classificationTrainEvents_Ch_12.csv also retro score, so the filter can be applied by that.
+3. Try to perform clustering in 4 dimensions, and suggest groups that can be labeled together.
+
+
+Yolo created video
+-----------------
+1. Apply color to the bounding boxes so it would be easier to check that the labeling was correct.
+
+
+Build dataset - Done (balance the dataset by minority class when building it)
+Need to check if we use the balance dataset, we don't loose info on some targets.
+For example, short targets can disappear.
+--------------
+1. Save only every X'th (5,10?) image from event if event is longer then some time. It seems that in the FLIR ADAS data frame
+not all frames are saved. This would help reduce too much identical information that won't help in the
+learning and would cause it to take longer. May be build the dataset in such way that number of samples from each class
+would create balanced dataset? Should do the same for the XGBoost noise filtering?

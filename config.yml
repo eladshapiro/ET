@@ -1,0 +1,294 @@
+# ─────────────────────────── Overrides ────────────────────────────────────────
+overrides:
+  videoSources:
+    0:
+      source: '/home/pp/Downloads/vlc-record-2025-03-02-01h45m09s-rtsp___10.199.251.21_5138_stream-.mp4'
+#      source: '/media/pp/2TbWD/singapore_2025/singapore_videos_output/2025-09-15_12-50-00_2025-09-15_13-49-00.avi'
+#      start_sec_skip: 190.0
+#      source: '/home/pp/Downloads/OneDrive_1_4-23-2026/Morning Session.mp4'
+#      start_sec_skip: 200.0
+#      source: '/home/pp/Desktop/anomalyResults/outResults/testVideos/detector.mp4'
+#      source:
+#        - "/home/pp/Documents/stream_recordings_axis/"
+#        - "/home/pp/Documents/stream_recordings_axis/chunk_296_20260330_085600.mp4"
+
+      capture_gst_pipline: false
+      rescale_width: 640                # keep original if null
+      display_width: 1000                # display resize only
+
+
+      sendTrackingDataToEyestar: true
+      send_RTSP_stream: true
+
+
+      clip_classification: true         # CLIP zero-shot classifier (alternative to fusion)
+
+      minLifeTimeToReportSec: 0.2        # report immediately so cars show from the start (faster-classification settings still resolve labels quickly)
+
+      appearance_reid: false
+
+      default_config_vals:
+        min_pixel_std: 29                 # sensitivity (thermal preset from ET_2026)
+        dilate_kernel: 17                 # kernel (thermal preset from ET_2026)
+        nov_win_time: 336
+        yolo_conf: 20
+        vmd_conf: 0
+        frame_avg: 0
+
+    1:
+      source: 'rtsp://10.199.240.226:8554/rtsp/1'
+      capture_gst_pipline: false
+      rescale_width: 640                # keep original if null
+      display_width: 1000                # display resize only
+
+
+      sendTrackingDataToEyestar: true
+      send_RTSP_stream: true
+
+
+      clip_classification: true         # CLIP zero-shot classifier (alternative to fusion)
+
+      minLifeTimeToReportSec: 0.2        # report immediately so cars show from the start (faster-classification settings still resolve labels quickly)
+
+      appearance_reid: false
+
+      default_config_vals:
+        min_pixel_std: 80                 # sensitivity (thermal preset from ET_2026)
+        dilate_kernel: 20                 # kernel (thermal preset from ET_2026)
+        nov_win_time: 336
+        yolo_conf: 20
+        vmd_conf: 0
+        frame_avg: 0
+
+default:
+  # ──────── Video I/O ────────
+  saveVideoClips: true
+  partial_clip_time: 10           # sec
+  max_event_length: 5             # min
+  max_end_event_with_yolo: 20     # sec
+  video_file_realtime_playback: false
+  stop_at_end_of_video_file: true       # relevant when streaming from file
+  video_start_time: "29/3/2026 8:14:22" # manual start datetime for file playback, e.g. "29/3/2026 8:00" or null
+  start_sec_skip: 0.0                   # seek N seconds into the file at startup (file sources only); independent of resume
+  capture_gst_pipline: true
+  rescale_width: null                # keep original if null
+  display_width: null                # display resize only
+  video_clip_width: 640             # clip save resolution; null = same as display_width
+  videoSaveLength: 30                # min
+  cropMargins: null  # exmp. [36, 35, 70, 68] --> [upper, lower, left, right]
+  writeRawVideos: false
+  writeUserVideos: false
+  writeTrackerVideos: true           # writing slows per-frame processing
+
+  # ──────── Background Subtraction (MOG2) ────────
+  calibrate_mog2: false
+  mog2_useGPU: true                  # GPU MOG2 (cv2.cuda, CUDA build); CPU MOG2 ~4ms/frame, ~9x headroom @28fps — GPU pays off at 1080p+/multi-sensor
+  bgHistoryLengthSec: 10
+  vmd_confidence: false              # slows high-res videos
+
+  # Crop-size gate (MOG2 VMD path): detections whose width/height (working
+  # resolution, incl. BB margins) fall outside this range skip XGBoost/CNN
+  # classification and stay 'Unknown' (green bounding box).
+  min_dim_width: 16
+  min_dim_height: 16
+  max_dim: 999999
+
+  # ──────── Tracking ────────
+  ocsort_tracker: true               # faster than centroid tracker in collisions
+  IoU_dist_alpha_blend: 0            # 0: IoU, 1: distance, 0.5: blend
+  maxDisappearedTime: 0.5  # sec  - when reid is on, keep this value low, or it can miss close re-ids of same event
+  maxDistance: 100         # pixels
+  maxNewDetections: 500
+  track_frequency: 1       # reminder: do not use (skips BB trace)
+  show_predicted_BB: false           # debug Kalman predictions
+  tracking_debug_log: false           # log OCSORT birth/death events to tracking_debug.log (same as console)
+  minLifeTimeToReportSec: 1.0        # unified gate for display, scoring, docs, clips
+
+  # ──────── Appearance Re-ID ────────
+  appearance_reid: true               # master switch — reuse CNN/CLIP features to reconnect tracks after gaps
+  reid_max_reappear_time: 10          # seconds — how long to keep disappeared features in gallery
+  reid_cosine_threshold: 0.65         # default minimum cosine similarity (DINOv2 features)
+  reid_cosine_threshold_human: 0.65   # same as default — no reliable per-class sweet spot
+  reid_cosine_threshold_vehicle: 0.65 # same as default
+  reid_min_inference_frames: 5        # minimum inference frames before gallery entry or matching
+  reid_debug_log: true                 # log ReID match decisions to reid_debug.csv for investigation
+  reid_dilate_kernel: 21               # raw pixels — dilation kernel for ReID foreground mask (constant, independent of detection dilation)
+
+  # ──────── Detector Mode ────────
+  # "mog2_only" = MOG2 background-subtraction motion detector, every frame.
+  # "yolo_only" = YOLO is the sole detector, filtered by StationarityFilter
+  #               so only moving objects reach OCSORT. Inference runs every
+  #               yolo_inference_frequency frames; in-between frames emit
+  #               Kalman-predicted bboxes.
+  detector_mode: "mog2_only"
+  yolo_inference_frequency: 1         # used by yolo_only mode only
+  yolo_classes: null                  # null = legacy COCO 0-7 default; list e.g. [8] = boat-only
+
+  # ──────── Stationarity Filter (yolo_only mode) ────────
+  # Spatial parameters (edge_px, max_stationary_speed_px_per_sec) are in *raw*
+  # input pixels and used as-is — the filter operates entirely in raw coords,
+  # matching yolo_scene_tuner.py at native resolution. Time-based parameters
+  # (*_sec) refer to real wall-clock seconds and are scaled internally by
+  # yolo_inference_frequency, so changing the inference frequency does
+  # not change the real-time meaning of these values.
+  # To tune for a new scene: open yolo_scene_tuner.py, point VIDEO_PATH at a
+  # representative clip, adjust the constants until the visual classification
+  # is right, then copy the values into this block.
+  stationarity_filter:
+    median_window_sec: 1.0
+    max_stationary_speed_px_per_sec: 2.0   # raw px/sec
+    base_flip_sec: 1.0
+    max_flip_sec: 3.0
+    max_miss_sec: 60.0
+    edge_px: 8.0                           # raw px
+    speed_smooth_sec: 5.0
+    match_iou: 0.5
+    always_moving_classes: [0]             # COCO 0 = person; bypass the gate
+
+  # ──────── Classification ────────
+  fusion_classification: false       # CNN(TensorRT) + XGBoost fused via LogReg; trained per sensor by trainModels.py from labeled clips. Mutually exclusive with clip_classification
+  clip_classification: false         # CLIP zero-shot classifier (alternative to fusion)
+  clip_model: "ViT-B-32"            # open_clip model name
+  clip_pretrained: "openai"          # pretrained weights
+  clip_force_modality: "thermal"    # "visible" | "thermal" | null(legacy first-frame auto-detect)
+
+  clip_prompts:                      # class name → list of text prompts (add classes here)
+    # Prompts are bare subjects; clip_utils auto-prefixes
+    # "A surveillance thermal camera image of ..." when clip_force_modality=thermal.
+    Background:
+      # scene: thermal parking lot ringed by tree lines/bushes, a fence, light poles,
+      # an open field + road, and sky. Main moving clutter = swaying foliage.
+      - "trees"
+      - "a tree"
+      - "treetops"
+      - "bushes"
+      - "vegetation"
+      - "foliage moving in the wind"
+      - "branches swaying in the wind"
+      - "a fence"
+      - "a light pole"
+      - "an empty field"
+      - "the sky"
+      - "clouds"
+      - "fog or rain"
+      - "a small bird"
+      - "a heated wall or rooftop"      # thermal false-positive rejector
+      # warm-blob "homes" (2026-06-14): the dominant midday clutter is hot ground /
+      # blurry warm patches that the Human prompts used to grab. These give CLIP a
+      # Background match for them. On 300 faithful live tight-crops these became top
+      # winners ("a warm blurry blob", "warm ground texture") — the single biggest
+      # lever against Human over-firing. See clip_prompts diagnosis note below.
+      - "a warm blurry blob"
+      - "a fuzzy warm patch"
+      - "warm ground texture"
+      - "sunlit ground"
+      # 2nd pass (2026-06-14): describe the warm vertical blob shape that "a person"
+      # still grabbed. On the faithful crops these cut Human 51%->44% with ZERO loss
+      # on vehicle/plausible-person guards; the 22 reclassified crops were all
+      # verified clutter. (More aggressive variants started dropping a real person.)
+      - "a warm vertical streak"
+      - "a warm smudge"
+      - "a blurry heat signature"
+      - "a faint warm shape"
+      # animals are clutter in this scene -> folded into Background so they are NOT sent to Eyestar
+      - "a dog"
+      - "a cat"
+      - "an animal"
+      - "a four-legged animal"
+    Human:
+      # CONSERVATIVE set (2026-06-14). Diagnosed from 12,155 live production
+      # inferences + 300 faithful tight-crops pulled from .153/EngineeringMesh...
+      # The OLD set over-fired massively: "the upper body of a person" won 58% of
+      # ALL frames on blurry warm ground-clutter, "a group of people" 24%, "a
+      # person" 9% -> 91% of detections labelled Human. Removed the 3 black-hole
+      # prompts (+ "a crouching person"). This + the Background warm-blob homes
+      # cut Human 91% -> 51% on the faithful crops while preserving clear vehicles
+      # and the most person-like blobs. "a person" KEPT on purpose: security
+      # system, missing a real person is worse than an extra alert (recall margin).
+      # To go more aggressive: Human=["a pedestrian"] -> ~3%; ["a person walking"]
+      # -> ~23%. To go back to noisy: re-add "the upper body of a person".
+      - "a person"
+      - "a person walking"
+    Vehicle:
+      # cars/trucks in the lot and on the road; elevated thermal, seen from above.
+      # "an SUV"/"a car" won on clean car crops in testing.
+      - "a vehicle"
+      - "a car"
+      - "a car from above"
+      - "the roof of a car"
+      - "an SUV"
+      - "a pickup truck"
+      - "a van"
+      - "a truck"
+      - "a bus"
+      - "a parked car"
+  CNN_load_base_model: false
+  minTimeToStartInference: 0.2       # sec — start classifying sooner so tracks resolve before the 0.7s report gate
+  CNN_inference_frequency: 3         # frames — run CLIP more often (every 3 frames) so labels lock in faster
+  majorityVoting: true               # else: probability average
+
+  # ──────── Vehicle geometric prior ────────
+  # Top-down thermal can't separate a car blob from a person's upper body in CLIP.
+  # But in this view cars are WIDE and people are TALL. When CLIP labels a wide,
+  # large detection as Human/Unknown, reclassify it as Vehicle. Box dims are raw px.
+  vehicle_aspect_ratio_override:
+    enabled: false
+    min_wh_ratio: 1.25                 # box width/height >= this is vehicle-shaped
+    min_area_px: 800                   # raw-pixel area floor so tiny wide flickers don't flip
+    apply_to: ["Human", "Unknown"]     # CLIP labels eligible to be overridden to Vehicle
+
+
+  # ──────── Novelty Detection ────────
+  per_polygon_proto_model: true
+  novelty_add_radius: 1             # prototype coverage radius — smaller = more sensitive (more alerts), larger = less sensitive
+  noveltyDocumentThreshold: 0.19
+  noveltyTrainSaveTimeWatchDog: 1  # hours
+  noveltyMinEventsToHold: 10
+  noveltyFeaturesLabels:
+    - startLocationX
+    - endLocationX
+    - startLocationY
+    - endLocationY
+    - lifeTime
+    - absVelocity
+    - pathAngle
+  noveltyWeights: [1, 1, 1, 1, 1, 1, 1]
+  event_snapshot_sec: 0.5         # sub events increment for live novelty models
+  considerBackgroundEventsForNovelties: false
+
+  # ──────── Events & Documentation ────────
+  initialEventsDocumentation: 0     # Force documentation events
+  record_all_non_background: true   # record oll none background events
+  csv_partition_size: 500           # rows per partition file (~100KB each); set to 20 for testing
+
+  # ──────── UI / Display ────────
+  display_for_user: false
+  showTrackerOutput: true
+  showUserFrameOutput: false
+  showNoveltyBBonUserFrame: false
+  display_fgmask: false
+  stitchedFrameColNum: 2
+  pan_zoom_mouse_listener: false
+
+  # ──────── Networking ────────
+  sendTrackingDataToEyestar: false   # requires fusion_classification = true
+  send_RTSP_stream: false
+  rtsp_stream_width: null              # (int|null) width of the outgoing RTSP stream; null = same as display
+  EyestarIP: "10.199.240.153"
+
+  # ──────── Trackbars & Defaults ────────
+  trackbars:
+    mog2_min_gauss: true
+    dilate_kernel: true
+    novelty_history: true
+    yolo_conf: true
+    vmd_conf: true
+    frame_avg: true
+
+  default_config_vals:
+    min_pixel_std: 25
+    dilate_kernel: 40
+    nov_win_time: 336  # in hours
+    yolo_conf: 40  # trackbar starts at 40%
+    vmd_conf: 10  # trackbar starts at 10%
+    frame_avg: 0  # average rescaled frames to reduce noise in low light conditions
